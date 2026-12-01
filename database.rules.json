@@ -1,0 +1,197 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "roles": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid"
+      },
+      ".read": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'"
+    },
+    "schedule": {
+      ".read": "auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')",
+      ".write": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'"
+    },
+    "quiz": {
+      ".read": "auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')",
+      "$id": {
+        ".write": "(auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')) && ((auth != null && root.child('roles').child(auth.uid).val() == 'teacher') || (!data.exists() && newData.child('uid').val() == auth.uid) || (data.child('uid').val() == auth.uid && !newData.exists()))",
+        ".validate": "newData.hasChildren(['uid','author','category','question','choices','answer','explanation']) && newData.child('uid').isString() && newData.child('question').isString() && newData.child('choices').hasChildren(['0','1','2','3']) && newData.child('answer').isNumber() && newData.child('answer').val() >= 0 && newData.child('answer').val() <= 3"
+      }
+    },
+    "results": {
+      ".read": "auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')",
+      ".write": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'"
+    },
+    "notices": {
+      ".read": "auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')",
+      ".write": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'"
+    },
+    "posts": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'",
+      "$id": {
+        ".write": "(auth != null && root.child('roles').child(auth.uid).val() == 'teacher') && (!newData.exists() || (!data.exists() && newData.child('uid').val() == auth.uid) || (data.exists() && newData.child('uid').val() == data.child('uid').val()))",
+        ".validate": "newData.hasChildren(['uid','title','type','path','category','detail','author','date']) && newData.child('path').val() == 'media/' + newData.child('uid').val() + '/' + $id",
+        "comments": {
+          "$cid": {
+            ".write": "(auth != null && root.child('roles').child(auth.uid).val() == 'teacher') && !data.exists() && newData.child('uid').val() == auth.uid",
+            ".validate": "newData.hasChildren(['uid','author','text']) && newData.child('text').isString()"
+          }
+        }
+      }
+    },
+    "attendance": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'",
+      "$event": {
+        "$uid": {
+          ".read": "(auth != null && root.child('roles').child(auth.uid).val() == 'member') && auth.uid == $uid",
+          ".write": "((auth != null && root.child('roles').child(auth.uid).val() == 'member') && auth.uid == $uid) && newData.exists() && root.child('schedule').child($event).exists() && root.child('schedule').child($event).child('kind').val() != 'rest'",
+          ".validate": "newData.hasChildren(['status','reason','submittedAt']) && ((newData.child('status').val() == '参加' && newData.child('reason').val() == '') || (newData.child('status').val() == '欠席' && newData.child('reason').isString() && newData.child('reason').val().length > 0 && newData.child('reason').val().length <= 300 && newData.child('reason').val().matches(/\\s*\\S[\\s\\S]*/))) && newData.child('submittedAt').isNumber() && newData.child('submittedAt').val() <= now && newData.child('submittedAt').val() >= now - 5000",
+          "status": {
+            ".validate": "newData.val() == '参加' || newData.val() == '欠席'"
+          },
+          "reason": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          },
+          "submittedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "notes": {
+      ".indexOn": [
+        "uid"
+      ],
+      ".read": "(auth != null && root.child('roles').child(auth.uid).val() == 'teacher') || ((auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')) && query.orderByChild == 'uid' && query.equalTo == auth.uid)",
+      "$id": {
+        ".write": "(auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')) && ((auth != null && root.child('roles').child(auth.uid).val() == 'teacher') || (!data.exists() && newData.child('uid').val() == auth.uid) || (data.child('uid').val() == auth.uid && !newData.exists()))",
+        ".validate": "newData.child('uid').isString() && (!data.exists() || newData.child('uid').val() == data.child('uid').val())"
+      }
+    },
+    "answers": {
+      ".indexOn": [
+        "uid"
+      ],
+      ".read": "(auth != null && root.child('roles').child(auth.uid).val() == 'teacher') || ((auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')) && query.orderByChild == 'uid' && query.equalTo == auth.uid)",
+      "$id": {
+        ".write": "(auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')) && ((auth != null && root.child('roles').child(auth.uid).val() == 'teacher') || (!data.exists() && newData.child('uid').val() == auth.uid) || (data.child('uid').val() == auth.uid && !newData.exists()))",
+        ".validate": "newData.child('uid').isString() && (!data.exists() || newData.child('uid').val() == data.child('uid').val())"
+      }
+    },
+    "growth": {
+      ".indexOn": [
+        "uid"
+      ],
+      ".read": "(auth != null && root.child('roles').child(auth.uid).val() == 'teacher') || ((auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')) && query.orderByChild == 'uid' && query.equalTo == auth.uid)",
+      "$id": {
+        ".write": "(auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')) && ((auth != null && root.child('roles').child(auth.uid).val() == 'teacher') || (!data.exists() && newData.child('uid').val() == auth.uid) || (data.child('uid').val() == auth.uid && !newData.exists()))",
+        ".validate": "newData.child('uid').isString() && (!data.exists() || newData.child('uid').val() == data.child('uid').val()) && newData.child('date').isString() && newData.child('serve').isNumber() && newData.child('serve').val() >= 0 && newData.child('serve').val() <= 100 && newData.child('rally').isNumber() && newData.child('rally').val() >= 0 && newData.child('win').isNumber() && newData.child('win').val() >= 0 && newData.child('win').val() <= 100"
+      }
+    },
+    "menus": {
+      ".read": "auth != null && (root.child('roles').child(auth.uid).val() == 'member' || root.child('roles').child(auth.uid).val() == 'teacher')",
+      ".write": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'"
+    },
+    "attendanceAccounts": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'",
+      "$uid": {
+        ".write": "((auth != null && root.child('roles').child(auth.uid).val() == 'member') && auth.uid == $uid) && newData.exists()",
+        ".validate": "newData.isString() && newData.val() == auth.token.email"
+      }
+    },
+    "attendanceNames": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'",
+      ".write": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'",
+      "$uid": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80 && root.child('roles').child($uid).val() == 'member'"
+      }
+    },
+    "sharedMedia": {
+      ".read": "auth != null && (root.child('roles').child(auth.uid).val() == 'teacher' || root.child('roles').child(auth.uid).val() == 'member')",
+      "$id": {
+        ".write": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'",
+        ".validate": "newData.hasChildren(['title','date','category','detail','mime','size','chunks','createdAt','uid']) && newData.child('size').val() <= newData.child('chunks').val() * 4194304 && newData.child('size').val() > (newData.child('chunks').val() - 1) * 4194304",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+        },
+        "date": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+        },
+        "category": {
+          ".validate": "newData.isString() && newData.val().matches(/^(サーブ|フォアハンド|バックハンド|ボレー|試合|その他)$/)"
+        },
+        "detail": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "mime": {
+          ".validate": "newData.isString() && newData.val().matches(/^(video\\/(mp4|quicktime|webm)|image\\/(jpeg|png|webp|gif))$/)"
+        },
+        "size": {
+          ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 104857600"
+        },
+        "chunks": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 25 && newData.val() % 1 == 0"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "uid": {
+          ".validate": "newData.isString() && newData.val() == auth.uid"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "sharedPending": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'",
+      "$id": {
+        ".write": "auth != null && root.child('roles').child(auth.uid).val() == 'teacher'",
+        ".validate": "newData.hasChildren(['title','date','category','detail','mime','size','chunks','createdAt','uid']) && newData.child('size').val() <= newData.child('chunks').val() * 4194304 && newData.child('size').val() > (newData.child('chunks').val() - 1) * 4194304",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+        },
+        "date": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+        },
+        "category": {
+          ".validate": "newData.isString() && newData.val().matches(/^(サーブ|フォアハンド|バックハンド|ボレー|試合|その他)$/)"
+        },
+        "detail": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "mime": {
+          ".validate": "newData.isString() && newData.val().matches(/^(video\\/(mp4|quicktime|webm)|image\\/(jpeg|png|webp|gif))$/)"
+        },
+        "size": {
+          ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 104857600"
+        },
+        "chunks": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 25 && newData.val() % 1 == 0"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "uid": {
+          ".validate": "newData.isString() && newData.val() == auth.uid"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "sharedFiles": {
+      "$id": {
+        ".read": "(auth != null && root.child('roles').child(auth.uid).val() == 'teacher') || ((auth != null && (root.child('roles').child(auth.uid).val() == 'teacher' || root.child('roles').child(auth.uid).val() == 'member')) && root.child('sharedMedia').child($id).exists())",
+        ".write": "(auth != null && root.child('roles').child(auth.uid).val() == 'teacher') && (!newData.exists() || root.child('sharedPending').child($id).child('uid').val() == auth.uid)",
+        "$chunk": {
+          ".validate": "$chunk.matches(/^c([0-9]|1[0-9]|2[0-4])$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 5592408"
+        }
+      }
+    }
+  }
+}
